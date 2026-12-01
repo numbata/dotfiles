@@ -80,12 +80,6 @@ autocmd("FileType", {
   command = "syntax sync fromstart",
 })
 
--- Automatically trim trailing whitespace on save
-autocmd("BufWritePre", {
-  pattern = "*",
-  command = [[:%s/\s\+$//e]],
-})
-
 -- Automatically rebalance windows on vim resize
 autocmd("VimResized", {
   pattern = "*",

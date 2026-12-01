@@ -6,8 +6,8 @@ require("lazy").setup({
   {
     "neovim/nvim-lspconfig",
     dependencies = {
-      "williamboman/mason.nvim",
-      "williamboman/mason-lspconfig.nvim",
+      "mason-org/mason.nvim",
+      "mason-org/mason-lspconfig.nvim",
     },
     config = function()
       require("plugins.lsp")
@@ -21,7 +21,6 @@ require("lazy").setup({
       "hrsh7th/cmp-nvim-lsp",
       "hrsh7th/cmp-buffer",
       "hrsh7th/cmp-path",
-      -- "hrsh7th/cmp-cmdline",  -- Disabled due to compatibility issues
       "L3MON4D3/LuaSnip",
       "saadparwaiz1/cmp_luasnip",
     },
@@ -33,6 +32,8 @@ require("lazy").setup({
   -- Treesitter for syntax highlighting
   {
     "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
     config = function()
       require("plugins.treesitter")
@@ -53,6 +54,7 @@ require("lazy").setup({
     "nvim-tree/nvim-tree.lua",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {
+      hijack_netrw = false, -- netrw is disabled before plugins load
       view = {
         width = 30,
       },
@@ -85,13 +87,12 @@ require("lazy").setup({
   -- Colorscheme
   {
     "sonph/onehalf",
+    init = function(plugin) vim.opt.rtp:append(plugin.dir .. "/vim") end,
     config = function()
       require("plugins.ui").setup_colorscheme()
     end,
   },
-  { "altercation/vim-colors-solarized" },
   { "catppuccin/nvim", name = "catppuccin" },
-  { "folke/tokyonight.nvim" },
 
   -- Editor enhancement
   {
@@ -103,12 +104,6 @@ require("lazy").setup({
     end,
   },
 
-  {
-    "numToStr/Comment.nvim",
-    config = function()
-      require("Comment").setup()
-    end,
-  },
 
   {
     "windwp/nvim-autopairs",
@@ -138,8 +133,6 @@ require("lazy").setup({
   { "tpope/vim-repeat" },
   { "tpope/vim-obsession" },
   { "tpope/vim-dispatch" },
-  { "editorconfig/editorconfig-vim" },
-  { "github/copilot.vim" },
   { "bogado/file-line" },
   { "mg979/vim-visual-multi" },
   { "AndrewRadev/linediff.vim" },
@@ -156,11 +149,22 @@ require("lazy").setup({
   },
 
   -- Language-specific plugins (only those not covered by Treesitter/LSP)
-  { "tpope/vim-rails", ft = "ruby" },
+  { "tpope/vim-rails" },
   { "tpope/vim-endwise", ft = "ruby" },
   { "slim-template/vim-slim", ft = "slim" },
-  { "c-brenn/phoenix.vim", ft = "elixir" },
-  { "fatih/vim-go", ft = "go", build = ":GoUpdateBinaries" },
+  {
+    "stevearc/conform.nvim",
+    config = function() require("plugins.format") end,
+  },
+  {
+    "folke/sidekick.nvim",
+    cond = require("core.features").sidekick,
+    opts = { nes = { enabled = false } },
+    keys = {
+      { "<leader>aa", function() require("sidekick.cli").toggle() end, desc = "Agent terminal" },
+      { "<leader>as", function() require("sidekick.cli").send({ msg = "{selection}" }) end, mode = "x", desc = "Send selection to agent" },
+    },
+  },
 }, {
   -- Lazy.nvim configuration
   ui = {

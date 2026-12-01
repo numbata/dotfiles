@@ -1,0 +1,22 @@
+{{- $legacy := not (hasKey . "profile") -}}
+{{- $langs := dig "languages" (ternary .personal.languages (list) $legacy) . -}}
+{{- $useMise := or (has "ruby" $langs) (has "go" $langs) (has "node" $langs) -}}
+#!/bin/bash
+set -euo pipefail
+# Selected languages (changing them re-runs this hook): {{ $langs | sortAlpha | join "," }}
+export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+# Run outside a project so its pins cannot affect the global installation.
+cd "$HOME"
+{{- if $useMise }}
+mise install
+{{- end }}
+{{- if has "python" $langs }}
+uv python install "$(cat "$HOME/.config/uv/.python-version")" --default
+{{- end }}
+{{- if has "rust" $langs }}
+if ! rustup show active-toolchain >/dev/null 2>&1; then
+    rustup set profile minimal
+    rustup default stable
+fi
+rustup component add rustfmt clippy rust-analyzer
+{{- end }}

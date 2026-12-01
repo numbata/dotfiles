@@ -1,93 +1,34 @@
-# Environment Variables
-if [[ -z "${PATH:-}" ]]; then
-  export PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+# Interactive shell configuration. Project environment code requires direnv allow.
+export PATH="$HOME/.local/bin:$HOME/bin:$HOME/.cargo/bin:$PATH"
+# Homebrew first, so its nvim is found before choosing the editor.
+[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+if command -v nvim >/dev/null 2>&1; then
+  export EDITOR=nvim
+  export VISUAL=nvim
+else
+  export EDITOR=vim
+  export VISUAL=vim
 fi
-case ":$PATH:" in
-  *":/usr/bin:"*) ;;
-  *) export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" ;;
-esac
-export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
-export GOPATH="$HOME/.go"
-export SSH_ENV="$HOME/.ssh/environment"
-export EDITOR=nvim
-export VISUAL=nvim
-export GPG_TTY=$(tty)
-
-# Homebrew (Apple Silicon)
-if [[ -f /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
-
-# vcs_info for git status in prompt
+[[ -d /opt/homebrew/opt/rustup/bin ]] && export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
+HISTSIZE=50000
+SAVEHIST=50000
+HISTFILE="$HOME/.zsh_history"
+setopt hist_ignore_dups share_history
+[[ -f "$HOME/.aliases" ]] && source "$HOME/.aliases"
+command -v mise >/dev/null && eval "$(mise activate zsh)"
+command -v direnv >/dev/null && eval "$(direnv hook zsh)"
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+command -v atuin >/dev/null && eval "$(atuin init zsh)"
+# 1Password owns SSH authentication; credentials are not exported to every child.
 autoload -Uz add-zsh-hook vcs_info
-
-# History Settings
-HISTSIZE=5000
-SAVEHIST=5000
-HISTFILE=~/.zsh_history
-setopt hist_ignore_dups  # Avoid duplicates in history
-setopt share_history     # Share history between Zsh sessions
-
-# Source Additional Configurations
-[ -f ~/.aliases ] && source ~/.aliases
-
-# Zoxide (smarter cd) - use 'z' to jump to directories
-eval "$(zoxide init zsh)"
-
-# Atuin (better shell history) - Ctrl+R for interactive search
-eval "$(atuin init zsh)"
-
-# Mise (version manager) - manages node, python, ruby, go, etc.
-eval "$(mise activate zsh)"
-
-# Direnv (per-directory environment variables)
-eval "$(direnv hook zsh)"
-
-# GitHub token for MCP servers (reuse gh CLI authentication)
-if command -v gh &>/dev/null && gh auth status &>/dev/null 2>&1; then
-  export GITHUB_TOKEN="$(gh auth token 2>/dev/null)"
-fi
-
-# Enable Useful zsh Options
-setopt CORRECT
-
-PROMPT="%F{green}%~ %F{red}%f$ "
-
-# Set prompt substitution so we can use the vcs_info_message variable
-setopt prompt_subst
-
-# Run the `vcs_info` hook to grab git info before displaying the prompt
 add-zsh-hook precmd vcs_info
-
-# Style the vcs_info message
 zstyle ':vcs_info:*' enable git
 zstyle ':vcs_info:git*' formats '%b%u%c'
-# Format when the repo is in an action (merge, rebase, etc)
-zstyle ':vcs_info:git*' actionformats '%F{14}⏱ %*%f'
 zstyle ':vcs_info:git*' unstagedstr '*'
 zstyle ':vcs_info:git*' stagedstr '+'
-# This enables %u and %c (unstaged/staged changes) to work,
-# but can be slow on large repos
 zstyle ':vcs_info:*:*' check-for-changes true
-
-# Set the right prompt to the vcs_info message
-RPROMPT='${vcs_info_msg_0_:+"%F{green}⎇ $vcs_info_msg_0_%f"}'
-
-# SSH Agent Setup
-function start_agent {
-    echo "Initialising new SSH agent..."
-    /usr/bin/ssh-agent | sed 's/^echo/#echo/' > "${SSH_ENV}"
-    echo succeeded
-    chmod 600 "${SSH_ENV}"
-    . "${SSH_ENV}" > /dev/null
-    /usr/bin/ssh-add;
-}
-
-if [ -f "${SSH_ENV}" ]; then
-    . "${SSH_ENV}" > /dev/null
-    ps -ef | grep ${SSH_AGENT_PID} | grep ssh-agent$ > /dev/null || {
-        start_agent;
-    }
-else
-    start_agent;
-fi
+setopt prompt_subst
+PROMPT='%F{green}%~%f $ '
+RPROMPT='${vcs_info_msg_0_:+%F{green}⎇ $vcs_info_msg_0_%f}'
+# Machine-local environment variables, proxies, and work aliases stay untracked.
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

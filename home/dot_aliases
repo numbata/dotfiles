@@ -10,19 +10,21 @@ alias l='eza -l'
 
 # bat replaces cat
 alias cat='bat --paging=never'
-alias less='bat'
+# Keep less available as an interactive pager.
 
 # fd replaces find (note: different syntax, but common cases work)
-alias find='fd'
+# Use fd explicitly: its arguments differ from find.
 
 # htop replaces top
-alias top='htop'
+# Keep the system top; htop is no longer installed by default.
 
 # Quick access to new tools
 alias lg='lazygit'
 alias help='tldr'
-alias vim='nvim'
-alias vi='nvim'
+if command -v nvim >/dev/null 2>&1; then
+  alias vim='nvim'
+  alias vi='nvim'
+fi
 
 # Keep originals accessible with prefix
 alias ocat='/bin/cat'

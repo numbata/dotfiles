@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/opt/homebrew/bin:$PATH"
+# Preserve existing CLI configuration; create its standard macOS config if absent.
+if [[ ! -f "$HOME/Library/Arduino15/arduino-cli.yaml" ]]; then
+    arduino-cli config init
+fi
+arduino-cli core update-index
+arduino-cli core install "arduino:renesas_uno@$(cat "$HOME/.config/arduino-cli/core-version")"

@@ -9,7 +9,7 @@ if [[ "$(uname -m)" != "arm64" ]]; then
 fi
 
 # Check if already installed
-if /usr/bin/pgrep -q oahd; then
+if /usr/sbin/pkgutil --pkg-info com.apple.pkg.RosettaUpdateAuto >/dev/null 2>&1; then
   echo "Rosetta 2 already installed."
   exit 0
 fi

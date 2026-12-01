@@ -1,1 +1,2 @@
-{{ onepasswordRead "op://Private/ssh_key/public key" }}
+{{- $acct := dig "opAccount" "" . -}}
+{{ if $acct }}{{ onepasswordRead .sshPublicKeyReference $acct | trim }}{{ else }}{{ onepasswordRead .sshPublicKeyReference | trim }}{{ end }}

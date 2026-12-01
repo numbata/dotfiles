@@ -1,1 +1,8 @@
 chezmoistate.boltdb
+
+# Only the generic DNS helper belongs in Git; keep VPN material local.
+/home/dot_config/wireguard/*
+!/home/dot_config/wireguard/executable_dns-helper.sh
+
+# Python test artifacts
+__pycache__/

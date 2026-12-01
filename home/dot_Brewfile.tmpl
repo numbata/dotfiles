@@ -1,0 +1,94 @@
+{{- $legacy := not (hasKey . "profile") -}}
+{{- $langs := dig "languages" (ternary .personal.languages (list) $legacy) . -}}
+{{- $ai := dig "aiTools" (ternary .personal.aiTools (list) $legacy) . -}}
+{{- $gui := dig "guiDevApps" (ternary .personal.guiDevApps (list) $legacy) . -}}
+{{- $useMise := or (has "ruby" $langs) (has "go" $langs) (has "node" $langs) -}}
+# Core workstation: shell, Git, modern CLI tools, terminal, and 1Password.
+brew "chezmoi"
+cask "1password"
+cask "1password-cli"
+brew "git"
+brew "gh"
+brew "ripgrep"
+brew "fd"
+brew "bat"
+brew "eza"
+brew "git-delta"
+brew "lazygit"
+brew "jq"
+brew "yq"
+brew "shellcheck"
+brew "direnv"
+brew "atuin"
+brew "zoxide"
+brew "tlrc"
+cask "wezterm"
+cask "font-fira-code-nerd-font"
+{{ if dig "neovim" true . }}
+# Editor
+brew "neovim"
+brew "tree-sitter-cli"
+{{ end }}
+{{ if $useMise }}
+# Language runtimes (mise)
+brew "mise"
+{{ end }}
+{{ if has "ruby" $langs }}
+brew "openssl@3" # Ruby build dependency
+brew "libyaml"   # Ruby/Psych build dependency
+brew "gmp"
+brew "readline"
+brew "pkgconf"
+{{ end }}
+{{ if has "python" $langs }}
+brew "uv"
+{{ end }}
+{{ if has "rust" $langs }}
+brew "rustup"
+{{ end }}
+{{ if has "claude-code" $ai }}
+cask "claude-code"
+{{ end }}
+{{ if has "codex" $ai }}
+cask "codex"
+{{ end }}
+{{ if has "openchamber" $ai }}
+cask "openchamber"
+{{ end }}
+{{ if has "vscode" $gui }}
+cask "visual-studio-code"
+{{ end }}
+{{ if has "dbngin" $gui }}
+cask "dbngin"
+{{ end }}
+{{ if has "rectangle" $gui }}
+cask "rectangle"
+{{ end }}
+{{ if .arduino }}
+brew "arduino-cli"
+cask "arduino-ide"
+{{ end }}
+{{ if .containers }}
+brew "colima"
+brew "docker"
+brew "docker-compose"
+{{ end }}
+{{ if .networking }}
+brew "wireguard-tools"
+cask "tailscale-app"
+{{ end }}
+{{ if .gpg }}
+brew "gnupg"
+{{ end }}
+{{ if dig "cleanupDock" .macosPreferences . }}
+brew "dockutil"
+{{ end }}
+{{ if .personalApps }}
+cask "firefox"
+cask "google-chrome"
+cask "slack"
+cask "spotify"
+cask "telegram"
+cask "zoom"
+# cask "miro"
+{{ end }}

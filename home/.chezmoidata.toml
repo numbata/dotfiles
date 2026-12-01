@@ -1,0 +1,9 @@
+# Tool selection for configs that already have data keys but no "profile" key. Configs
+# with no data at all must re-run `chezmoi init`. Mirrored in .chezmoi.toml.tmpl, which
+# cannot read this file; test_config_defaults_match_chezmoidata keeps them equal.
+# Identity (name, email, GitHub user) is asked once by `chezmoi init` and lives only in
+# the local chezmoi config as .gitName / .gitEmail / .githubUser.
+[personal]
+languages = ["ruby", "go", "node", "python", "rust"]
+aiTools = ["claude-code", "codex", "openchamber"]
+guiDevApps = ["vscode", "dbngin", "rectangle"]

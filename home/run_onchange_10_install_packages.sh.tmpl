@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+# Reinstall selected packages when the rendered Brewfile changes.
+# Brewfile: {{ includeTemplate "dot_Brewfile.tmpl" . | sha256sum }}
+eval "$(/opt/homebrew/bin/brew shellenv)"
+brew bundle install --file="$HOME/.Brewfile"

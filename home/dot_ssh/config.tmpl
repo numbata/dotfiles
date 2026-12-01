@@ -1,0 +1,13 @@
+# Machine-local host entries take precedence (OpenSSH first-match-wins), except
+# IdentityFile, which accumulates: with a key reference every host also offers it.
+Include ~/.ssh/config.local
+
+# Host keys must be provisioned/verified before first SSH use; never discard them.
+Host *
+{{- if .sshPublicKeyReference }}
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+  IdentityFile ~/.ssh/id_ed25519.pub
+  IdentitiesOnly yes
+{{- end }}
+  StrictHostKeyChecking yes
+  ServerAliveInterval 30

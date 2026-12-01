@@ -1,0 +1,57 @@
+{{- $legacy := not (hasKey . "profile") -}}
+{{- $langs := dig "languages" (ternary .personal.languages (list) $legacy) . -}}
+{{- $email := dig "gitEmail" "" . -}}
+{{- $ai := dig "aiTools" (ternary .personal.aiTools (list) $legacy) . -}}
+{{- $useMise := or (has "ruby" $langs) (has "go" $langs) (has "node" $langs) -}}
+{{ if not .macosPreferences }}
+20_set_macos_defaults.sh
+50_remap_capslock.sh
+{{ end }}
+{{ if not (dig "cleanupDock" .macosPreferences .) }}
+30_cleanup_dock.sh
+{{ end }}
+{{ if not (dig "neovim" true .) }}
+.config/nvim
+60_install_nvim_plugins.sh
+{{ end }}
+{{ if not $useMise }}
+.config/mise
+{{ else }}
+{{ if not (has "ruby" $langs) }}
+.config/mise/conf.d/ruby.toml
+{{ end }}
+{{ if not (has "go" $langs) }}
+.config/mise/conf.d/go.toml
+{{ end }}
+{{ if not (has "node" $langs) }}
+.config/mise/conf.d/node.toml
+{{ end }}
+{{ end }}
+{{ if not (has "python" $langs) }}
+.config/uv
+{{ end }}
+{{ if eq (len $langs) 0 }}
+55_install_dev_runtimes.sh
+{{ end }}
+{{ if not (has "claude-code" $ai) }}
+.claude
+{{ end }}
+{{ if not .sshPublicKeyReference }}
+.ssh/id_ed25519.pub
+{{ end }}
+{{ if not (and $email .sshPublicKeyReference) }}
+.config/git/allowed_signers
+{{ end }}
+{{ if not .arduino }}
+40_install_rosetta.sh
+70_install_arduino.sh
+.config/arduino-cli/core-version
+{{ end }}
+{{ if not .networking }}
+.config/wireguard/dns-helper.sh
+.local/bin/vpnsetup
+{{ end }}
+{{ if not (dig "updateReminder" $legacy .) }}
+Library/LaunchAgents/local.dotfiles-update.plist
+90_enable_update_reminder.sh
+{{ end }}

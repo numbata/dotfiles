@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ if eq .chezmoi.os "darwin" -}}
+plist="$HOME/Library/LaunchAgents/local.dotfiles-update.plist"
+domain="gui/$(id -u)"
+if ! launchctl print "$domain" >/dev/null 2>&1; then
+    echo 'Update reminder deferred: no GUI session. Run chezmoi apply after logging in.' >&2
+    exit 0
+fi
+launchctl bootout "$domain/local.dotfiles-update" 2>/dev/null || true
+if ! launchctl bootstrap "$domain" "$plist"; then
+    echo 'Could not enable update reminder; run chezmoi apply to retry.' >&2
+fi
+{{ end -}}

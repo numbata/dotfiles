@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Install WireGuard profiles from 1Password.
+
+Set VPNSETUP_VAULT to the 1Password vault holding the items. An item titled
+wireguard-client-example carries example.conf (and optionally example.hosts) as file
+attachments, which `op read` addresses by file name; then `vpnup example` works.
+__HOME__ in either is replaced with the home directory, so hooks can point at
+~/.config/wireguard portably.
+Usage: vpnsetup [name-prefix]
+"""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+VAULT = os.environ.get("VPNSETUP_VAULT", "")
+TITLE = re.compile(r"wireguard-client-([A-Za-z0-9_.-]+)")
+DEST = Path.home() / ".config" / "wireguard"
+
+
+def op(*args, check=True):
+    return subprocess.run(["op", *args], capture_output=True, check=check).stdout
+
+
+def write_private(path, data):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data.replace(b"__HOME__", str(Path.home()).encode()))
+    os.chmod(path, 0o600)  # O_CREAT mode is ignored for an existing file
+
+
+def main(prefix=""):
+    if not VAULT:
+        sys.exit("set VPNSETUP_VAULT to the 1Password vault with the wireguard-client-* items")
+    items = json.loads(op("item", "list", "--vault", VAULT, "--format", "json"))
+    names = {m[1]: i["title"] for i in items if (m := TITLE.fullmatch(i["title"])) and m[1].startswith(prefix)}
+    if not names:
+        sys.exit(f"no wireguard-client-* items in {VAULT}" + (f' matching "{prefix}"' if prefix else ""))
+    DEST.mkdir(parents=True, exist_ok=True)
+    for name, title in sorted(names.items()):
+        ref = f"op://{VAULT}/{title}"
+        write_private(DEST / f"{name}.conf", op("read", f"{ref}/{name}.conf"))
+        print(f"installed {DEST / name}.conf")
+        hosts = subprocess.run(["op", "read", f"{ref}/{name}.hosts"], capture_output=True)
+        if hosts.returncode == 0:  # optional attachment
+            write_private(DEST / f"{name}.hosts", hosts.stdout)
+            print(f"installed {DEST / name}.hosts")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "")

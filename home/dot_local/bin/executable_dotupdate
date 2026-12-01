@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Apply local software updates deliberately; the weekly agent only reminds.
+set -euo pipefail
+export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export HOMEBREW_NO_ANALYTICS=1
+
+usage() {
+    echo 'Usage: dotupdate [--check | --remind | --sync | --plugins]'
+}
+run_nvim() {
+    if command -v mise >/dev/null 2>&1; then
+        mise exec -- nvim "$@"
+    else
+        nvim "$@"
+    fi
+}
+mode="${1:-update}"
+if [[ $# -gt 1 ]]; then usage >&2; exit 2; fi
+case "$mode" in
+    --help|-h) usage; exit 0 ;;
+    --remind)
+        /usr/bin/osascript -e 'display notification "Run dotupdate --check to review, then dotupdate to install updates." with title "Dotfiles maintenance"'
+        exit 0 ;;
+    update|--check|--sync|--plugins) ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+if [[ "$mode" == "--sync" ]]; then
+    source_dir="$(chezmoi source-path)"
+    if [[ -n "$(git -C "$source_dir" status --porcelain)" ]]; then
+        echo 'Chezmoi source has local changes. Commit or reconcile them before syncing.' >&2
+        exit 1
+    fi
+    chezmoi update --init
+fi
+
+# Avoid inheriting tool versions from the project where the command was run.
+cd "$HOME"
+if [[ "$mode" == "--check" ]]; then
+    brew update
+    brew outdated --greedy
+    if command -v mise >/dev/null 2>&1; then
+        mise outdated
+    fi
+    if command -v uv >/dev/null 2>&1; then
+        uv python list --only-installed
+    fi
+    if command -v rustup >/dev/null 2>&1; then
+        rustup show
+    fi
+    if command -v nvim >/dev/null 2>&1; then
+        echo 'Neovim: use :Lazy check to review plugin updates.'
+    fi
+    exit 0
+fi
+if [[ "$mode" == "--plugins" ]]; then
+    if ! command -v nvim >/dev/null 2>&1; then
+        echo 'Neovim is not installed; skipping plugin upgrade.' >&2
+        exit 0
+    fi
+    # Review this lockfile change in the chezmoi source before committing it.
+    run_nvim --headless '+Lazy! sync' +qa
+    chezmoi add --secrets=error "$HOME/.config/nvim/lazy-lock.json"
+    echo 'Plugin lockfile updated in chezmoi source; review its Git diff.'
+    exit 0
+fi
+
+brew update
+brew bundle install --global
+if command -v mise >/dev/null 2>&1; then
+    mise install
+fi
+if command -v uv >/dev/null 2>&1; then
+    if [[ -f "$HOME/.config/uv/.python-version" ]]; then
+        uv python install "$(cat "$HOME/.config/uv/.python-version")" --default
+    fi
+    uv tool upgrade --all
+fi
+if command -v rustup >/dev/null 2>&1; then
+    rustup update stable
+    rustup component add --toolchain stable rustfmt clippy rust-analyzer
+fi
+if command -v arduino-cli >/dev/null 2>&1 && [[ -f "$HOME/.config/arduino-cli/core-version" ]]; then
+    arduino-cli core update-index
+    arduino-cli core install "arduino:renesas_uno@$(cat "$HOME/.config/arduino-cli/core-version")"
+fi
+if command -v nvim >/dev/null 2>&1; then
+    # Follow the committed plugin versions. Upgrades are explicit via --plugins.
+    run_nvim --headless '+Lazy! restore' +qa
+    echo 'Updates complete. Use dotupdate --plugins to upgrade Neovim plugins.'
+else
+    echo 'Updates complete.'
+fi

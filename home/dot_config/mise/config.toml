@@ -1,0 +1,2 @@
+# Language baselines live in ~/.config/mise/conf.d/*.toml per selected language.
+# Repository configs override these global baselines.
