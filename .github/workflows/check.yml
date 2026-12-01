@@ -1,0 +1,26 @@
+name: Check dotfiles
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Install chezmoi for isolated template checks
+        env:
+          CHEZMOI_VERSION: 2.73.3
+        run: |
+          curl -fsSLo /tmp/chezmoi.deb "https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/chezmoi_${CHEZMOI_VERSION}_linux_amd64.deb"
+          sudo dpkg -i /tmp/chezmoi.deb
+      - name: Check scripts and update behavior
+        run: |
+          shellcheck bootstrap.sh home/dot_local/bin/executable_dotupdate home/dot_config/wireguard/executable_dns-helper.sh
+          python3 -m unittest discover -s tests -v

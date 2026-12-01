@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "Europe/Stockholm",
+  "schedule": [
+    "before 10am on monday"
+  ],
+  "minimumReleaseAge": "7 days",
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "enabledManagers": [
+    "mise",
+    "github-actions",
+    "pyenv",
+    "custom.regex"
+  ],
+  "mise": {
+    "managerFilePatterns": [
+      "/^home/dot_config/mise/conf\\.d/[^/]+\\.toml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "routine dependency updates"
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "pinDigests": true,
+  "pyenv": {
+    "managerFilePatterns": [
+      "/^home/dot_config/uv/dot_python-version$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/dot_config/arduino-cli/core-version$/"
+      ],
+      "matchStrings": [
+        "(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "arduino/ArduinoCore-renesas",
+      "datasourceTemplate": "github-tags"
+    }
+  ]
+}

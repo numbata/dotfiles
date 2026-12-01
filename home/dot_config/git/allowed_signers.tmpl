@@ -1,0 +1,3 @@
+{{- $email := dig "gitEmail" "" . -}}
+{{- $acct := dig "opAccount" "" . -}}
+{{ $email }} {{ if $acct }}{{ onepasswordRead .sshPublicKeyReference $acct | trim }}{{ else }}{{ onepasswordRead .sshPublicKeyReference | trim }}{{ end }}

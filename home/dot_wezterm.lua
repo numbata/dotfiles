@@ -1,5 +1,39 @@
 local wezterm = require 'wezterm'
 
+local act = wezterm.action
+local function launch(command)
+    return act.SpawnCommandInNewTab {
+        -- A login interactive shell activates mise/uv/rustup PATH consistently.
+        args = { "/bin/zsh", "-lic", "exec " .. command },
+        domain = "CurrentPaneDomain",
+    }
+end
+local project_picker = wezterm.action_callback(function(window, pane)
+    local ok, output, err = wezterm.run_child_process {
+        wezterm.home_dir .. "/.local/bin/project-list",
+    }
+    if not ok then
+        window:toast_notification("Projects", err, nil, 5000)
+        return
+    end
+    local parsed, choices = pcall(wezterm.json_parse, output)
+    if not parsed then
+        window:toast_notification("Projects", "Could not read project list", nil, 5000)
+        return
+    end
+    window:perform_action(act.InputSelector {
+        title = "Project or Git worktree", fuzzy = true, choices = choices,
+        action = wezterm.action_callback(function(win, target, id)
+            if id then
+                win:perform_action(act.SwitchToWorkspace {
+                    name = id,
+                    spawn = { cwd = id, domain = "CurrentPaneDomain" },
+                }, target)
+            end
+        end),
+    }, pane)
+end)
+
 local config = {
     automatically_reload_config = true,
     font = wezterm.font "FiraCode Nerd Font",
@@ -41,7 +75,8 @@ local config = {
     window_decorations = "RESIZE",
     native_macos_fullscreen_mode = true,
     hide_tab_bar_if_only_one_tab = true,
-    front_end = "Software",
+    unix_domains = { { name = "local-dev" } },
+    default_gui_startup_args = { "connect", "local-dev" },
     audible_bell = "Disabled",
     visual_bell = {
         fade_in_function = "EaseIn",
@@ -51,6 +86,13 @@ local config = {
     },
     leader = { key="a", mods="CTRL" },
     keys = {
+        { key = "a", mods = "LEADER", action = act.SendKey { key = "a", mods = "CTRL" } },
+        { key = "p", mods = "LEADER", action = project_picker },
+        { key = "w", mods = "LEADER", action = act.ShowLauncherArgs { flags = "FUZZY|WORKSPACES" } },
+        { key = "e", mods = "LEADER", action = launch("nvim") },
+        { key = "c", mods = "LEADER", action = launch("claude") },
+        { key = "x", mods = "LEADER", action = launch("codex") },
+        { key = "D", mods = "LEADER", action = act.DetachDomain "CurrentPaneDomain" },
         { key = "-", mods = "LEADER",       action=wezterm.action{SplitVertical={domain="CurrentPaneDomain"}}},
         { key = "|",mods = "LEADER",       action=wezterm.action{SplitHorizontal={domain="CurrentPaneDomain"}}},
         { key = "z", mods = "LEADER",       action="TogglePaneZoomState" },

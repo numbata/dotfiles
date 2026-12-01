@@ -1,0 +1,60 @@
+{{- /* chezmoi does not expose .chezmoidata here; keep the tool-list defaults in sync with home/.chezmoidata.toml */ -}}
+{{- $profile := promptChoiceOnce . "profile" "Machine profile" (list "personal" "work") "personal" -}}
+{{- $isPersonal := eq $profile "personal" -}}
+{{- $defaultSshRef := "" -}}
+{{- $defaultLanguages := list "python" -}}
+{{- $defaultAiTools := list "claude-code" -}}
+{{- $defaultGuiDevApps := list "vscode" "rectangle" -}}
+{{- if $isPersonal -}}
+{{-   $defaultSshRef = "op://Private/ssh_key/public key" -}}
+{{-   $defaultLanguages = list "ruby" "go" "node" "python" "rust" -}}
+{{-   $defaultAiTools = list "claude-code" "codex" "openchamber" -}}
+{{-   $defaultGuiDevApps = list "vscode" "dbngin" "rectangle" -}}
+{{- end -}}
+{{- $gitName := promptStringOnce . "gitName" "Git user name" "" -}}
+{{- $gitEmail := promptStringOnce . "gitEmail" "Git email" "" -}}
+{{- $githubUser := promptStringOnce . "githubUser" "GitHub username (optional)" "" -}}
+{{- $sshRef := promptStringOnce . "sshPublicKeyReference" "1Password public SSH key reference (type none to skip signing)" $defaultSshRef -}}
+{{- if eq $sshRef "none" -}}
+{{-   $sshRef = "" -}}
+{{- end -}}
+{{- $opAccount := "" -}}
+{{- if $sshRef -}}
+{{-   $opAccount = promptStringOnce . "opAccount" "1Password account for that key (shorthand or URL, blank for default)" "" -}}
+{{- end -}}
+{{- $languages := without (promptMultichoiceOnce . "languages" "Languages to manage (comma-separated, or none)" (list "ruby" "go" "node" "python" "rust" "none") $defaultLanguages) "none" -}}
+{{- $neovim := promptBoolOnce . "neovim" "Install Neovim and editor config" true -}}
+{{- $sidekick := false -}}
+{{- if $neovim -}}
+{{-   $sidekick = promptBoolOnce . "sidekick" "Enable optional Neovim Sidekick agent terminals" false -}}
+{{- end -}}
+{{- $aiTools := without (promptMultichoiceOnce . "aiTools" "AI tools to install (comma-separated, or none)" (list "claude-code" "codex" "openchamber" "none") $defaultAiTools) "none" -}}
+{{- $guiDevApps := without (promptMultichoiceOnce . "guiDevApps" "GUI dev tools to install (comma-separated, or none)" (list "vscode" "dbngin" "rectangle" "none") $defaultGuiDevApps) "none" -}}
+{{- $containers := promptBoolOnce . "containers" "Install Colima and Docker CLI (on demand)" false -}}
+{{- $preferences := promptBoolOnce . "macosPreferences" "Apply macOS defaults and Caps Lock remapping" false -}}
+{{- $cleanupDock := promptBoolOnce . "cleanupDock" "Clean up macOS Dock items (dockutil)" false -}}
+{{- $personal := promptBoolOnce . "personalApps" "Install personal apps (browsers, Spotify, Telegram, Slack, Zoom)" false -}}
+{{- $networking := promptBoolOnce . "networking" "Install Tailscale and WireGuard tools" false -}}
+{{- $arduino := promptBoolOnce . "arduino" "Install UNO R4 WiFi development tools" $isPersonal -}}
+{{- $gpg := promptBoolOnce . "gpg" "Install GPG for uses beyond Git signing" false -}}
+{{- $updateReminder := promptBoolOnce . "updateReminder" "Enable weekly dotfiles update reminder" $isPersonal -}}
+[data]
+profile = {{ $profile | quote }}
+gitName = {{ $gitName | quote }}
+gitEmail = {{ $gitEmail | quote }}
+githubUser = {{ $githubUser | quote }}
+sshPublicKeyReference = {{ $sshRef | quote }}
+opAccount = {{ $opAccount | quote }}
+languages = {{ $languages | toToml }}
+neovim = {{ $neovim }}
+sidekick = {{ $sidekick }}
+aiTools = {{ $aiTools | toToml }}
+guiDevApps = {{ $guiDevApps | toToml }}
+containers = {{ $containers }}
+macosPreferences = {{ $preferences }}
+cleanupDock = {{ $cleanupDock }}
+personalApps = {{ $personal }}
+networking = {{ $networking }}
+arduino = {{ $arduino }}
+gpg = {{ $gpg }}
+updateReminder = {{ $updateReminder }}

@@ -1,0 +1,13 @@
+{{- $legacy := not (hasKey . "profile") -}}
+{{- $langs := dig "languages" (ternary .personal.languages (list) $legacy) . -}}
+return {
+  sidekick = {{ .sidekick }},
+  arduino = {{ .arduino }},
+  languages = {
+    ruby = {{ has "ruby" $langs }},
+    go = {{ has "go" $langs }},
+    node = {{ has "node" $langs }},
+    python = {{ has "python" $langs }},
+    rust = {{ has "rust" $langs }},
+  },
+}
